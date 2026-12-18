@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simple Mortgage Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #401664;
+    --ink-2: #5a2a7a;
+    --ink-3: #9a7ab0;
+    --cream: #faf8fc;
+    --cream-2: #f3eef8;
+    --cream-3: #e8dff0;
+    --gold: #D71C2B;
+    --gold-light: #EE2033;
+    --blue: #401664;
+    --blue-light: #f3eef8;
+    --danger: #8b2e2e;
+    --success: #2e5e3a;
+    --warn: #7a2a1a;
+    --warn-bg: #fdf0ef;
+    --radius: 3px;
+    --radius-lg: 6px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── Header ── */
+  header {
+    background: #401664;
+    color: #fff;
+    padding: 3rem 2rem 2.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 39px,
+      rgba(255,255,255,0.04) 39px,
+      rgba(255,255,255,0.04) 40px
+    );
+    pointer-events: none;
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: #fff;
+    position: relative;
+  }
+  header p {
+    font-size: 0.9rem;
+    color: rgba(255,255,255,0.6);
+    margin-top: 0.4rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    position: relative;
+  }
+  .header-rule {
+    width: 40px;
+    height: 3px;
+    background: #D71C2B;
+    margin: 1rem auto 0;
+    position: relative;
+  }
+
+  /* ── Layout ── */
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  @media (max-width: 780px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  /* ── Panel ── */
+  .panel {
+    background: #fff;
+    border: 1px solid var(--cream-3);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+  }
+
+  .panel-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem;
+    font-weight: 400;
+    color: var(--ink);
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--cream-3);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .panel-title::before {
+    content: '';
+    width: 3px;
+    height: 16px;
+    background: #D71C2B;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* ── Fields ── */
+  .field-group { margin-bottom: 1.25rem; }
+  .field-group:last-child { margin-bottom: 0; }
+
+  .field-label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 0.4rem;
+  }
+
+  .input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .input-symbol {
+    position: absolute;
+    font-size: 0.875rem;
+    color: var(--ink-3);
+    pointer-events: none;
+    font-weight: 400;
+  }
+  .input-symbol.left { left: 11px; }
+  .input-symbol.right { right: 11px; }
+
+  input[type="number"] {
+    width: 100%;
+    padding: 0.6rem 2rem 0.6rem 1.75rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 400;
+    color: var(--ink);
+    background: var(--cream);
+    border: 1px solid var(--cream-3);
+    border-radius: var(--radius);
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input[type="number"]:focus {
+    border-color: #D71C2B;
+    background: #fff;
+  }
+  input.no-prefix { padding-left: 0.75rem; }
+  input.no-suffix { padding-right: 0.75rem; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* ── Mortgage type ── */
+  .type-toggle {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--cream-3);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-top: 0.4rem;
+  }
+  .type-toggle label {
+    flex: 1;
+    text-align: center;
+    padding: 0.55rem 0.5rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    color: var(--ink-2);
+    user-select: none;
+  }
+  .type-toggle input[type="radio"] { display: none; }
+  .type-toggle input:checked + label {
+    background: #401664;
+    color: #fff;
+  }
+
+  /* ── LTV bar ── */
+  .ltv-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--ink-3);
+    margin-top: 0.5rem;
+    margin-bottom: 0.25rem;
+  }
+  .ltv-bar-track {
+    height: 4px;
+    background: var(--cream-2);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 0.35rem;
+  }
+  .ltv-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.3s, background 0.3s;
+  }
+
+  /* ── Results ── */
+  .results-panel { display: flex; flex-direction: column; gap: 1.5rem; }
+
+  .hero-result {
+    background: #401664;
+    color: var(--cream);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-result::after {
+    content: '';
+    position: absolute;
+    right: -30px; bottom: -30px;
+    width: 150px; height: 150px;
+    border: 1px solid rgba(215,28,43,0.3);
+    border-radius: 50%;
+  }
+  .hero-result::before {
+    content: '';
+    position: absolute;
+    right: 10px; bottom: 10px;
+    width: 90px; height: 90px;
+    border: 1px solid rgba(215,28,43,0.2);
+    border-radius: 50%;
+  }
+
+  .hero-main .metric-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(254,223,226,0.7);
+    margin-bottom: 0.4rem;
+  }
+  .hero-main .metric-value {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    font-weight: 400;
+    color: #fff;
+    line-height: 1.1;
+  }
+  .hero-main .metric-sub {
+    font-size: 0.75rem;
+    color: rgba(254,223,226,0.55);
+    margin-top: 0.3rem;
+  }
+
+  .hero-stats { display: flex; flex-direction: column; justify-content: center; gap: 1rem; }
+  .hero-stat .metric-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(254,223,226,0.55);
+    margin-bottom: 0.15rem;
+  }
+  .hero-stat .metric-value {
+    font-size: 1.05rem;
+    font-weight: 400;
+    color: #fff;
+  }
+
+  /* ── Metric cards ── */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 600px) {
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+    .hero-result { grid-template-columns: 1fr; }
+  }
+
+  .metric-card {
+    background: #fff;
+    border: 1px solid var(--cream-3);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.1rem;
+  }
+  .metric-card .metric-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 0.35rem;
+  }
+  .metric-card .metric-value {
+    font-size: 1.15rem;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .metric-card .metric-sub {
+    font-size: 0.72rem;
+    color: var(--ink-3);
+    margin-top: 0.2rem;
+  }
+
+  /* ── Split bar ── */
+  .split-section {
+    background: #fff;
+    border: 1px solid var(--cream-3);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem 1.75rem;
+  }
+  .split-title {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 1rem;
+  }
+  .split-bar {
+    height: 8px;
+    border-radius: 4px;
+    display: flex;
+    overflow: hidden;
+    margin-bottom: 0.85rem;
+  }
+  .split-bar-p { background: #401664; transition: width 0.4s ease; }
+  .split-bar-i { background: #D71C2B; transition: width 0.4s ease; }
+  .split-legend {
+    display: flex;
+    gap: 1.5rem;
+    font-size: 0.82rem;
+    color: var(--ink-2);
+  }
+  .split-legend span { display: flex; align-items: center; gap: 7px; }
+  .leg-dot { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+
+  /* ── Warning ── */
+  .io-warning {
+    background: #fff5f5;
+    border-left: 3px solid #D71C2B;
+    border-radius: var(--radius);
+    padding: 0.75rem 1rem;
+    font-size: 0.82rem;
+    color: var(--warn);
+    line-height: 1.5;
+  }
+
+  /* ── Table ── */
+  .table-section {
+    background: #fff;
+    border: 1px solid var(--cream-3);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--cream-3);
+    cursor: pointer;
+    user-select: none;
+  }
+  .table-header-title {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .table-toggle-icon {
+    font-size: 0.8rem;
+    color: var(--ink-3);
+    transition: transform 0.2s;
+  }
+  .table-toggle-icon.open { transform: rotate(180deg); }
+
+  .table-wrap {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s ease;
+  }
+  .table-wrap.open { max-height: 400px; overflow-y: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.83rem;
+  }
+  thead th {
+    background: var(--cream);
+    padding: 0.65rem 1.25rem;
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    border-bottom: 1px solid var(--cream-3);
+    position: sticky;
+    top: 0;
+  }
+  tbody td {
+    padding: 0.6rem 1.25rem;
+    color: var(--ink-2);
+    border-bottom: 1px solid var(--cream-2);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--cream); }
+  tbody td:first-child { font-weight: 500; color: var(--ink); }
+
+  /* ── Early payoff ── */
+  .payoff-section {
+    background: #fff;
+    border: 1px solid var(--cream-3);
+    border-left: 3px solid #D71C2B;
+    border-radius: var(--radius-lg);
+    padding: 1.5rem 1.75rem;
+  }
+  .payoff-headline {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 1.1rem;
+  }
+  .payoff-headline small {
+    display: block;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem;
+    color: var(--ink-3);
+    margin-top: 0.25rem;
+  }
+  .payoff-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 600px) { .payoff-grid { grid-template-columns: 1fr 1fr; } }
+  .payoff-grid .metric-card { background: var(--cream); border-color: var(--cream-2); }
+  .payoff-grid .metric-value.saved { color: #2e5e3a; }
+  .payoff-note {
+    font-size: 0.75rem;
+    color: var(--ink-3);
+    margin-top: 1rem;
+    line-height: 1.5;
+  }
+  .po-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: #D71C2B;
+    color: #fff;
+    border-radius: 2px;
+    vertical-align: middle;
+  }
+  tbody tr.after-po td { opacity: 0.4; }
+  tbody tr.po-row td { background: #fff5f5; }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    font-size: 0.75rem;
+    color: var(--ink-3);
+    border-top: 1px solid var(--cream-3);
+    letter-spacing: 0.03em;
+  }
+
+  /* ── Animations ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .panel, .hero-result, .metrics-grid, .split-section, .payoff-section, .table-section {
+    animation: fadeUp 0.4s ease both;
+  }
+  .results-panel > *:nth-child(1) { animation-delay: 0.05s; }
+  .results-panel > *:nth-child(2) { animation-delay: 0.1s; }
+  .results-panel > *:nth-child(3) { animation-delay: 0.15s; }
+  .results-panel > *:nth-child(4) { animation-delay: 0.2s; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Simple Mortgage Calculator</h1>
+  <p>Estimate your monthly repayments</p>
+  <div class="header-rule"></div>
+</header>
+
+<main>
+  <div class="layout">
+
+    <!-- ── Inputs ── -->
+    <aside>
+      <div class="panel">
+        <div class="panel-title">Property &amp; Deposit</div>
+
+        <div class="two-col">
+          <div class="field-group">
+            <label class="field-label" for="price">Property price</label>
+            <div class="input-wrap">
+              <span class="input-symbol left">£</span>
+              <input type="number" id="price" value="300000" min="0" step="1000">
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="deposit">Deposit</label>
+            <div class="input-wrap">
+              <span class="input-symbol left">£</span>
+              <input type="number" id="deposit" value="60000" min="0" step="1000">
+            </div>
+          </div>
+        </div>
+
+        <div class="ltv-row">
+          <span id="ltv-label">LTV: 80.0%</span>
+          <span id="loan-label">Loan: £240,000</span>
+        </div>
+        <div class="ltv-bar-track">
+          <div class="ltv-bar-fill" id="ltv-fill" style="width:80%;background:var(--blue)"></div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:1.25rem;">
+        <div class="panel-title">Loan Details</div>
+
+        <div class="two-col">
+          <div class="field-group">
+            <label class="field-label" for="years">Term (years)</label>
+            <div class="input-wrap">
+              <input type="number" id="years" value="25" min="1" max="40" step="1" class="no-prefix no-suffix" style="padding-left:.75rem;padding-right:.75rem;">
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="rate">Initial rate</label>
+            <div class="input-wrap">
+              <input type="number" id="rate" value="3.5" min="0" max="20" step="0.1" class="no-prefix" style="padding-left:.75rem;padding-right:1.75rem;">
+              <span class="input-symbol right">%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="field-group">
+            <label class="field-label" for="fixed">Initial period (yrs)</label>
+            <div class="input-wrap">
+              <input type="number" id="fixed" value="5" min="0" max="40" step="1" class="no-prefix no-suffix" style="padding-left:.75rem;padding-right:.75rem;">
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="rate2">Rate after period</label>
+            <div class="input-wrap">
+              <input type="number" id="rate2" value="4.5" min="0" max="20" step="0.1" class="no-prefix" style="padding-left:.75rem;padding-right:1.75rem;">
+              <span class="input-symbol right">%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group" style="margin-top:0.5rem;">
+          <label class="field-label">Mortgage type</label>
+          <div class="type-toggle">
+            <input type="radio" name="mtype" id="r-repay" value="repayment" checked>
+            <label for="r-repay">Repayment</label>
+            <input type="radio" name="mtype" id="r-interest" value="interest">
+            <label for="r-interest">Interest only</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:1.25rem;">
+        <div class="panel-title">Early Payoff</div>
+        <div class="field-group">
+          <label class="field-label" for="payoff">Pay off in full when balance reaches</label>
+          <div class="input-wrap">
+            <span class="input-symbol left">£</span>
+            <input type="number" id="payoff" value="80000" min="0" step="1000">
+          </div>
+          <div style="font-size:0.72rem;color:var(--ink-3);margin-top:0.4rem;">Set to 0 to switch this off.</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ── Results ── -->
+    <div class="results-panel">
+
+      <!-- Hero -->
+      <div class="hero-result">
+        <div class="hero-main">
+          <div class="metric-label">Monthly payment</div>
+          <div class="metric-value" id="res-monthly">£0.00</div>
+          <div class="metric-sub" id="res-type">Capital &amp; interest</div>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <div class="metric-label">Total repaid</div>
+            <div class="metric-value" id="res-total">—</div>
+          </div>
+          <div class="hero-stat">
+            <div class="metric-label">Total interest</div>
+            <div class="metric-value" id="res-interest">—</div>
+          </div>
+          <div class="hero-stat">
+            <div class="metric-label">Loan amount</div>
+            <div class="metric-value" id="res-loan">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Metric cards -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Term</div>
+          <div class="metric-value" id="res-term">25 years</div>
+          <div class="metric-sub" id="res-months">300 payments</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Deposit</div>
+          <div class="metric-value" id="res-dep">£60,000</div>
+          <div class="metric-sub" id="res-dep-pct">20.0% of price</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Interest cost</div>
+          <div class="metric-value" id="res-int-pct">—</div>
+          <div class="metric-sub">of loan borrowed</div>
+        </div>
+      </div>
+
+      <!-- Early payoff -->
+      <div class="payoff-section" id="payoff-section" style="display:none;">
+        <div class="split-title">Early payoff</div>
+        <div class="payoff-headline" id="po-headline"></div>
+        <div class="payoff-grid" id="po-grid">
+          <div class="metric-card">
+            <div class="metric-label">Monthly payments made</div>
+            <div class="metric-value" id="po-paid">—</div>
+            <div class="metric-sub">before payoff</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Lump sum to clear</div>
+            <div class="metric-value" id="po-lump">—</div>
+            <div class="metric-sub">remaining balance</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Interest paid</div>
+            <div class="metric-value" id="po-int">—</div>
+            <div class="metric-sub" id="po-int-sub"></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Interest saved</div>
+            <div class="metric-value saved" id="po-saved">—</div>
+            <div class="metric-sub">vs. full term</div>
+          </div>
+        </div>
+        <div class="payoff-note">Check your deal for early repayment charges, and for how much you can overpay each year without one. A lump sum above that allowance may incur a fee, which isn't included here.</div>
+      </div>
+
+      <!-- Split bar -->
+      <div class="split-section">
+        <div class="split-title">Total repayment breakdown</div>
+        <div class="split-bar">
+          <div class="split-bar-p" id="bar-p" style="width:60%"></div>
+          <div class="split-bar-i" id="bar-i" style="width:40%"></div>
+        </div>
+        <div class="split-legend">
+          <span><span class="leg-dot" style="background:#401664"></span><span id="leg-p">Principal</span></span>
+          <span><span class="leg-dot" style="background:#D71C2B"></span><span id="leg-i">Interest</span></span>
+        </div>
+      </div>
+
+      <!-- IO warning -->
+      <div class="io-warning" id="io-warn" style="display:none;">
+        <strong>Interest only notice:</strong> You are only repaying interest each month. The full loan amount will remain outstanding at the end of the mortgage term and must be repaid separately.
+      </div>
+
+      <!-- Amortisation table -->
+      <div class="table-section">
+        <div class="table-header" onclick="toggleTable(this)">
+          <span class="table-header-title">Year-by-year summary</span>
+          <span class="table-toggle-icon" id="tbl-icon">▼</span>
+        </div>
+        <div class="table-wrap" id="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th>Rate</th>
+                <th>Monthly pmt</th>
+                <th>Interest paid</th>
+                <th>Principal paid</th>
+                <th>Balance</th>
+              </tr>
+            </thead>
+            <tbody id="tbl-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<footer>
+  For illustrative purposes only. Figures are estimates and do not constitute financial advice.
+</footer>
+
+<script>
+  function fmt(n) {
+    return '£' + Math.round(n).toLocaleString('en-GB');
+  }
+  function fmtd(n) {
+    return '£' + n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function calc() {
+    const price    = parseFloat(document.getElementById('price').value)   || 0;
+    const dep      = parseFloat(document.getElementById('deposit').value) || 0;
+    const years    = parseFloat(document.getElementById('years').value)   || 25;
+    const rate1    = parseFloat(document.getElementById('rate').value)    || 0;
+    const fixedYrs = parseFloat(document.getElementById('fixed').value)   || 0;
+    const rate2    = parseFloat(document.getElementById('rate2').value)   || 0;
+    const target   = parseFloat(document.getElementById('payoff').value)  || 0;
+    const isIO     = document.getElementById('r-interest').checked;
+
+    const loan = Math.max(0, price - dep);
+    const ltv  = price > 0 ? (loan / price * 100) : 0;
+    const n    = Math.max(1, Math.round(years * 12));
+    const fixedN = Math.min(Math.max(0, Math.round(fixedYrs * 12)), n);
+    const hasSecond = fixedN > 0 && fixedN < n;
+
+    function pmt(bal, annualRate, months) {
+      const r = annualRate / 1200;
+      if (bal <= 0 || months <= 0) return 0;
+      if (isIO) return bal * r;
+      if (r === 0) return bal / months;
+      const f = Math.pow(1 + r, months);
+      return bal * r * f / (f - 1);
+    }
+
+    // Month-by-month simulation (payment recalculated when the rate changes)
+    let balance = loan, totalInterest = 0, cur = 0, initialPay = 0, laterPay = 0;
+    let yi = 0, yp = 0, paidSoFar = 0, po = null;
+    const rows = [];
+    for (let m = 1; m <= n; m++) {
+      const ra = m <= fixedN ? rate1 : rate2;
+      if (m === 1 || m === fixedN + 1) {
+        cur = pmt(balance, ra, n - m + 1);
+        if (m === 1) initialPay = cur;
+        if (m === fixedN + 1) laterPay = cur;
+      }
+      const im = balance * ra / 1200;
+      let pm = isIO ? 0 : Math.min(Math.max(cur - im, 0), balance);
+      balance -= pm;
+      if (balance < 0.005) balance = 0;
+      totalInterest += im;
+      yi += im; yp += pm;
+      paidSoFar += im + pm;
+      if (!po && !isIO && target > 0 && target < loan && balance <= target + 0.005) {
+        po = { m, year: Math.ceil(m / 12), rate: ra, interest: totalInterest, paid: paidSoFar, lump: balance };
+      }
+      if (m % 12 === 0 || m === n) {
+        rows.push({ year: Math.ceil(m / 12), pay: cur, rate: ra, yi, yp, bal: balance,
+          isPo: !!po && po.year === Math.ceil(m / 12), afterPo: !!po && Math.ceil(m / 12) > po.year });
+        yi = 0; yp = 0;
+      }
+    }
+    if (fixedN === 0) laterPay = initialPay;
+    const totalPaid   = loan + totalInterest;
+    const pctInterest = loan > 0 ? (totalInterest / loan * 100) : 0;
+
+    // LTV bar
+    const ltvFill = document.getElementById('ltv-fill');
+    const ltvLabel = document.getElementById('ltv-label');
+    let ltvColor = '#401664';
+    let ltvNote  = '';
+    if (ltv > 95)      { ltvColor = '#8b2e2e'; ltvNote = ' — high risk'; }
+    else if (ltv > 85) { ltvColor = '#D71C2B'; ltvNote = ' — limited deals'; }
+    else if (ltv <= 60){ ltvColor = '#2e5e3a'; ltvNote = ' — best rates'; }
+    ltvFill.style.width = Math.min(ltv, 100).toFixed(1) + '%';
+    ltvFill.style.background = ltvColor;
+    ltvLabel.style.color = ltvColor;
+    ltvLabel.textContent = 'LTV: ' + ltv.toFixed(1) + '%' + ltvNote;
+    document.getElementById('loan-label').textContent = 'Loan: ' + fmt(loan);
+
+    // Hero
+    const typeTxt = isIO ? 'Interest only' : 'Capital & interest';
+    document.getElementById('res-monthly').textContent = fmtd(initialPay);
+    document.getElementById('res-type').textContent = hasSecond
+      ? typeTxt + ' · years 1–' + fixedYrs + ' at ' + rate1 + '%, then ' + fmtd(laterPay) + '/mo at ' + rate2 + '%'
+      : typeTxt;
+    document.getElementById('res-total').textContent    = fmt(totalPaid);
+    document.getElementById('res-interest').textContent = fmt(totalInterest);
+    document.getElementById('res-loan').textContent     = fmt(loan);
+
+    // Cards
+    document.getElementById('res-term').textContent    = years + ' year' + (years !== 1 ? 's' : '');
+    document.getElementById('res-months').textContent  = n + ' payments';
+    document.getElementById('res-dep').textContent     = fmt(dep);
+    document.getElementById('res-dep-pct').textContent = price > 0 ? (dep/price*100).toFixed(1) + '% of price' : '—';
+    document.getElementById('res-int-pct').textContent = loan > 0 ? pctInterest.toFixed(1) + '%' : '—';
+
+    // Split bar
+    const pPct = totalPaid > 0 ? (loan / totalPaid * 100) : 50;
+    document.getElementById('bar-p').style.width = pPct.toFixed(1) + '%';
+    document.getElementById('bar-i').style.width = (100 - pPct).toFixed(1) + '%';
+    document.getElementById('leg-p').textContent = 'Principal ' + fmt(loan);
+    document.getElementById('leg-i').textContent = 'Interest ' + fmt(totalInterest);
+
+    // IO warning
+    document.getElementById('io-warn').style.display = isIO ? 'block' : 'none';
+
+    // Early payoff card
+    const poSec = document.getElementById('payoff-section');
+    const dur = mm => {
+      const y = Math.floor(mm / 12), mo = mm % 12;
+      return (y ? y + ' yr' + (y > 1 ? 's' : '') : '') + (y && mo ? ' ' : '') + (mo ? mo + ' mth' + (mo > 1 ? 's' : '') : '');
+    };
+    const poGrid = document.getElementById('po-grid');
+    if (target > 0 && loan > 0) {
+      poSec.style.display = '';
+      if (po) {
+        poGrid.style.display = '';
+        document.getElementById('po-headline').innerHTML =
+          'Balance reaches ' + fmt(target) + ' after ' + dur(po.m) +
+          '<small>Month ' + po.m + ', during year ' + po.year + ' at ' + po.rate + '% · pay ' + fmt(po.lump) + ' to clear the mortgage</small>';
+        document.getElementById('po-paid').textContent  = fmt(po.paid);
+        document.getElementById('po-lump').textContent  = fmt(po.lump);
+        document.getElementById('po-int').textContent   = fmt(po.interest);
+        document.getElementById('po-int-sub').textContent = 'until payoff';
+        document.getElementById('po-saved').textContent = fmt(totalInterest - po.interest);
+      } else {
+        poGrid.style.display = 'none';
+        document.getElementById('po-headline').textContent = isIO
+          ? "Interest only: the balance never falls, so it won't reach " + fmt(target) + '.'
+          : 'Your loan (' + fmt(loan) + ') is already at or below ' + fmt(target) + '.';
+      }
+    } else {
+      poSec.style.display = 'none';
+    }
+
+    // Table
+    const tbody = document.getElementById('tbl-body');
+    tbody.innerHTML = '';
+    rows.forEach(r => {
+      const tr = document.createElement('tr');
+      tr.className = r.isPo ? 'po-row' : (r.afterPo ? 'after-po' : '');
+      tr.innerHTML = `<td>${r.year}${r.isPo ? '<span class="po-tag">payoff</span>' : ''}</td><td>${r.rate}%</td><td>${fmtd(r.pay)}</td><td>${fmt(r.yi)}</td><td>${fmt(r.yp)}</td><td>${fmt(r.bal)}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function toggleTable(header) {
+    const wrap = document.getElementById('tbl-wrap');
+    const icon = document.getElementById('tbl-icon');
+    const open = wrap.classList.toggle('open');
+    icon.classList.toggle('open', open);
+  }
+
+  ['price','deposit','years','rate','fixed','rate2','payoff'].forEach(id =>
+    document.getElementById(id).addEventListener('input', calc)
+  );
+  document.querySelectorAll('input[name="mtype"]').forEach(el =>
+    el.addEventListener('change', calc)
+  );
+
+  calc();
+</script>
+</body>
+</html>
